@@ -1,5 +1,6 @@
 from datetime import timedelta
 from typing import Any
+import logging
 import uuid
 
 from django.db import transaction
@@ -12,6 +13,7 @@ from payouts.models import BankAccount, IdempotencyKey, LedgerEntry, Merchant, P
 
 
 IDEMPOTENCY_WINDOW_HOURS = 24
+logger = logging.getLogger(__name__)
 
 
 def _ledger_amount_by_type(merchant_id: int) -> dict[str, int]:
@@ -31,15 +33,32 @@ def _ledger_amount_by_type(merchant_id: int) -> dict[str, int]:
 
 def get_balances(merchant_id: int) -> dict[str, int]:
     by_type = _ledger_amount_by_type(merchant_id)
+
     total_credits = by_type[LedgerEntry.EntryType.CREDIT]
     total_holds = by_type[LedgerEntry.EntryType.HOLD]
     total_debits = by_type[LedgerEntry.EntryType.DEBIT]
     total_releases = by_type[LedgerEntry.EntryType.RELEASE]
 
     available_balance = total_credits - total_holds - total_debits + total_releases
-    held_balance = total_holds - total_debits - total_releases
+    held_balance = total_holds - total_releases
 
-    return {"available_balance": available_balance, "held_balance": held_balance}
+    if available_balance < 0:
+        logger.critical(
+            "Ledger invariant broken for merchant_id=%s: available_balance=%s, "
+            "credits=%s, holds=%s, debits=%s, releases=%s",
+            merchant_id,
+            available_balance,
+            total_credits,
+            total_holds,
+            total_debits,
+            total_releases,
+        )
+        raise RuntimeError("Ledger invariant broken: available balance cannot be negative.")
+
+    return {
+        "available_balance": available_balance,
+        "held_balance": held_balance,
+    }
 
 
 def _payout_response(payout: Payout) -> dict[str, Any]:

@@ -108,3 +108,25 @@ class PayoutEngineTests(TransactionTestCase):
             LedgerEntry.objects.filter(type=LedgerEntry.EntryType.RELEASE, merchant=self.merchant).count(),
             1,
         )
+
+    @patch("payouts.tasks.random.random", return_value=0.5)
+    def test_completed_payout_debits_and_releases_hold(self, _random_value):
+        idem_key = str(uuid.uuid4())
+        response = self._post_payout(idem_key, amount_paise=6000)
+        self.assertEqual(response.status_code, 201)
+
+        process_pending_payouts()
+        process_pending_payouts()
+
+        payout = Payout.objects.get()
+        self.assertEqual(payout.status, Payout.Status.COMPLETED)
+
+        balances = get_balances(self.merchant.id)
+        self.assertEqual(balances["held_balance"], 0)
+
+        entries = list(
+            LedgerEntry.objects.filter(merchant=self.merchant)
+            .order_by("created_at")
+            .values_list("type", flat=True)
+        )
+        self.assertEqual(entries, ["credit", "hold", "debit", "release"])

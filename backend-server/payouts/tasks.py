@@ -65,7 +65,25 @@ def _finish_or_retry_processing(payout_id: int) -> None:
 
         outcome = random.random()
         if outcome < 0.7:
-            _mark_completed_and_debit_locked(payout)
+            try:
+                payout.transition_to(Payout.Status.COMPLETED)
+            except ValidationError:
+                return
+
+            payout.save(update_fields=["status", "processed_at", "updated_at"])
+
+            LedgerEntry.objects.create(
+                merchant=payout.merchant,
+                type=LedgerEntry.EntryType.DEBIT,
+                amount_paise=payout.amount_paise,
+                reference_id=f"payout:{payout.id}:debit:{uuid.uuid4().hex}",
+            )
+            LedgerEntry.objects.create(
+                merchant=payout.merchant,
+                type=LedgerEntry.EntryType.RELEASE,
+                amount_paise=payout.amount_paise,
+                reference_id=f"payout:{payout.id}:release:{uuid.uuid4().hex}",
+            )
             return
         if outcome < 0.9:
             _mark_failed_and_release_locked(payout)
@@ -88,6 +106,12 @@ def _mark_completed_and_debit_locked(payout: Payout) -> None:
         type=LedgerEntry.EntryType.DEBIT,
         amount_paise=payout.amount_paise,
         reference_id=f"payout:{payout.id}:debit:{uuid.uuid4().hex}",
+    )
+    LedgerEntry.objects.create(
+        merchant=payout.merchant,
+        type=LedgerEntry.EntryType.RELEASE,
+        amount_paise=payout.amount_paise,
+        reference_id=f"payout:{payout.id}:release:{uuid.uuid4().hex}",
     )
 
 
