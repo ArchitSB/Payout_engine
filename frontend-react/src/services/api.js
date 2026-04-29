@@ -5,13 +5,18 @@ const DEFAULT_HEADERS = {
 };
 
 async function request(path, options = {}) {
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    ...options,
-    headers: {
-      ...DEFAULT_HEADERS,
-      ...(options.headers || {}),
-    },
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      ...options,
+      headers: {
+        ...DEFAULT_HEADERS,
+        ...(options.headers || {}),
+      },
+    });
+  } catch {
+    throw new Error("Backend not reachable or CORS issue");
+  }
 
   const contentType = response.headers.get("content-type") || "";
   const body = contentType.includes("application/json")

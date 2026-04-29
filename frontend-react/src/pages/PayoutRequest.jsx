@@ -18,6 +18,7 @@ const PayoutRequest = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
+    if (loading) return;
     setMessage("");
     setError("");
     setLoading(true);
