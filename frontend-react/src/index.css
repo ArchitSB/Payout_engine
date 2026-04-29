@@ -360,6 +360,85 @@ h1, h2, h3, h4, h5, h6 {
   margin-top: 2px;
 }
 
+.payout-form {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--spacing-md);
+}
+
+.payout-form label,
+.history-header label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  color: var(--on-surface-variant);
+}
+
+.payout-form input,
+.history-header input {
+  border: 1px solid var(--outline-variant);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  font-size: 14px;
+  background: var(--surface-container-lowest);
+}
+
+.payout-form button {
+  align-self: end;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+  padding: 11px 14px;
+  cursor: pointer;
+}
+
+.payout-form button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.form-message {
+  margin: var(--spacing-sm) 0 0;
+  color: var(--on-surface-variant);
+}
+
+.form-message.success {
+  color: #0b7a3f;
+}
+
+.form-message.error {
+  color: var(--error);
+}
+
+.history-header {
+  margin-bottom: var(--spacing-md);
+}
+
+.history-table-wrap {
+  overflow-x: auto;
+}
+
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.history-table th,
+.history-table td {
+  padding: 10px;
+  border-bottom: 1px solid var(--outline-variant);
+  text-align: left;
+  font-size: 14px;
+}
+
+.history-table th {
+  font-weight: 700;
+  color: var(--on-surface);
+}
+
 .activity-amount {
   font-weight: 700;
   font-family: var(--font-display);
